@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "SolScan",
+    "slug": "SolScan",
+    "scheme": "solscan",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.bluntbrain.SolScan",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Allow SolScan to access your camera for QR scanning"
+      }
+    },
+
+    "android": {
+      "package": "com.bluntbrain.SolScan",
+      "permissions": ["CAMERA"],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false
+    },
+
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow SolScan to access your camera",
+          "microphonePermission": "Allow SolScan to access your microphone",
+          "recordAudioAndroid": false
+        }
+      ]
+    ],
+
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "3aa36ef4-de5d-42ee-956b-c15f3f6e5e41"
+      }
+    }
+  }
+}
