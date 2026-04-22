@@ -151,6 +151,25 @@ export default function WalletScreen() {
     setTxns([]);
   };
 
+  const handleCopyWalletAddress = async () => {
+    const addr = address.trim();
+    if (!addr) return;
+
+    try {
+      // Lazy require so the screen can still render if the native clipboard
+      // module isn't available in the current dev build.
+      const Clipboard = require("expo-clipboard") as typeof import("expo-clipboard");
+      await Clipboard.setStringAsync(addr);
+      // Alert.alert("Copied", "Wallet address copied to clipboard.");
+    } catch (e: unknown) {
+      const message =
+        e instanceof Error
+          ? e.message
+          : "Copy failed (clipboard module may not be available in this build).";
+      Alert.alert("Copy Failed", message);
+    }
+  };
+
   // fetch connected wallet data when wallet connects
   const prevConnected = useRef(false);
   useEffect(() => {
@@ -250,7 +269,16 @@ export default function WalletScreen() {
                 <Text style={s.balance}>{balance.toFixed(4)}</Text>
                 <Text style={s.sol}>SOL</Text>
               </View>
-              <Text style={s.addr}>{short(address.trim(), 6)}</Text>
+              <View style={s.addrRow}>
+                <Text style={[s.addr, { marginTop: 0 }]}>{short(address.trim(), 6)}</Text>
+                <TouchableOpacity
+                  style={s.copyAddrBtn}
+                  onPress={handleCopyWalletAddress}
+                  accessibilityLabel="Copy wallet address"
+                >
+                  <Ionicons name="copy-outline" size={18} color="#14F195" />
+                </TouchableOpacity>
+              </View>
               {wallet.connected && (
                 <TouchableOpacity
                   style={s.sendNav}
@@ -514,6 +542,20 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
+  },
+  addrRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  copyAddrBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 10,
+    backgroundColor: "#1E1E28",
+    borderWidth: 1,
+    borderColor: "#2A2A35",
   },
   section: {
     color: "#FFFFFF",

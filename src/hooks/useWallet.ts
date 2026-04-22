@@ -52,7 +52,7 @@ export function useWallet() {
   }, [connectedPublicKey]);
 
   const cluster = isDevnet ? "devnet" : "mainnet-beta";
-  const connection = new Connection(clusterApiUrl(cluster), "confirmed");
+  const connection = useMemo(() => new Connection(clusterApiUrl(cluster), "confirmed"), [cluster]);
 
  
   const connect = useCallback(async () => {
@@ -151,7 +151,7 @@ export function useWallet() {
       const { swapTransaction } = await swapRes.json();
 
       const tx = VersionedTransaction.deserialize(
-        Buffer.from(swapTransaction, "base64")
+        new Uint8Array(Buffer.from(swapTransaction, "base64"))
       );
 
       const signedTx = await transact(async (wallet: Web3MobileWallet) => {
@@ -248,6 +248,64 @@ export function useWallet() {
     [publicKey, connection, cluster]
   );
 
+  // =========================
+  // SEND ARBITRARY TRANSACTION
+  // =========================
+  const signAndSendTransaction = useCallback(
+    async (tx: Transaction) => {
+      if (!publicKey) throw new Error("Wallet not connected");
+
+      setSending(true);
+      try {
+        console.log("[useWallet] Fetching latest blockhash...");
+        
+        // Use finalized commitment for blockhash to ensure it's propagated
+        const { blockhash } = await connection.getLatestBlockhash("finalized");
+        
+        console.log("[useWallet] Blockhash fetched (finalized):", blockhash);
+        
+        tx.recentBlockhash = blockhash;
+        tx.feePayer = publicKey;
+
+        console.log("[useWallet] Initiating MWA transact session...");
+        const signedTx = await transact(async (wallet: Web3MobileWallet) => {
+          console.log("[useWallet] Inside transact. Authorizing...");
+          await wallet.authorize({ cluster, identity: APP_IDENTITY });
+          
+          console.log("[useWallet] Authorized. Requesting signature...");
+          const signed = await wallet.signTransactions({
+            transactions: [tx],
+          });
+          
+          console.log("[useWallet] Signature received!");
+          return signed[0];
+        });
+
+        console.log("[useWallet] Sending raw transaction to network...");
+        const sig = await connection.sendRawTransaction(
+          signedTx.serialize(),
+          { 
+            skipPreflight: true, // Skip simulator to avoid flaky 'Blockhash not found' errors
+            preflightCommitment: "confirmed",
+            maxRetries: 3
+          }
+        );
+
+        console.log("[useWallet] Confirming transaction...", sig);
+        await connection.confirmTransaction(sig, "confirmed");
+        console.log("[useWallet] Transaction officially confirmed!");
+        
+        return sig;
+      } catch (err: any) {
+        console.error("[useWallet] ❌ signAndSendTransaction FAILED:", err);
+        throw err;
+      } finally {
+        setSending(false);
+      }
+    },
+    [publicKey, connection, cluster]
+  );
+
   return {
     publicKey,
     connected: !!publicKey,
@@ -268,6 +326,7 @@ export function useWallet() {
 
     getBalance,
     sendSOL,
+    signAndSendTransaction,
 
     connection,
   };

@@ -45,9 +45,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="p2p"
         options={{
-          title: "p2p",
+          title: "P2P",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="send-outline" size={size} color={color} />
+            <Ionicons name="people-outline" size={size} color={color} />
           ),
         }}
       />

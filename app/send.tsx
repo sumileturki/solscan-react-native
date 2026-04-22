@@ -35,6 +35,43 @@ export default function SendScreen() {
     }
   }, [params.address]);
 
+  const handleCopyAddress = async () => {
+    const addr = toAddress.trim();
+    if (!addr) return Alert.alert("No address", "Enter or scan a recipient address first.");
+
+    try {
+      // Lazy-load so the screen can still render even if the native module
+      // isn't present in the current dev build (e.g. Expo Go vs custom build).
+      const Clipboard = require("expo-clipboard") as typeof import("expo-clipboard");
+      await Clipboard.setStringAsync(addr);
+      // Alert.alert("Copied", "Recipient address copied to clipboard.");
+    } catch (e: unknown) {
+      const message =
+        e instanceof Error
+          ? e.message
+          : "Copy failed (clipboard module may not be available in this build).";
+      Alert.alert("Copy Failed", message);
+    }
+  };
+
+  const handleCopyFromAddress = async () => {
+    const addr = wallet.publicKey?.toBase58() ?? "";
+    if (!addr) return;
+
+    try {
+      // Lazy-load to avoid hard crashing if the native module isn't in the current build.
+      const Clipboard = require("expo-clipboard") as typeof import("expo-clipboard");
+      await Clipboard.setStringAsync(addr);
+      // Alert.alert("Copied", "Your wallet address copied to clipboard.");
+    } catch (e: unknown) {
+      const message =
+        e instanceof Error
+          ? e.message
+          : "Copy failed (clipboard module may not be available in this build).";
+      Alert.alert("Copy Failed", message);
+    }
+  };
+
   const fetchBalance = async () => {
     if (!wallet.publicKey) return;
 
@@ -123,10 +160,19 @@ export default function SendScreen() {
 
         <View style={styles.card}>
           <Text style={styles.cardLabel}>From</Text>
-          <Text style={styles.cardAddress}>
-            {wallet.publicKey?.toBase58().slice(0, 8)}...
-            {wallet.publicKey?.toBase58().slice(-4)}
-          </Text>
+          <View style={styles.fromAddressRow}>
+            <Text style={styles.cardAddress}>
+              {wallet.publicKey?.toBase58().slice(0, 8)}...
+              {wallet.publicKey?.toBase58().slice(-4)}
+            </Text>
+            <TouchableOpacity
+              style={styles.copyFromBtn}
+              onPress={handleCopyFromAddress}
+              accessibilityLabel="Copy sender wallet address"
+            >
+              <Ionicons name="copy-outline" size={18} color="#14F195" />
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View style={styles.inputGroup}>
@@ -143,9 +189,23 @@ export default function SendScreen() {
               autoCorrect={false}
             />
 
-            <TouchableOpacity onPress={() => router.push("/scan")}>
-              <Ionicons name="qr-code-outline" size={24} color="#9945FF" />
-            </TouchableOpacity>
+            <View style={styles.iconsRow}>
+              <TouchableOpacity
+                style={styles.iconBtn}
+                onPress={handleCopyAddress}
+                accessibilityLabel="Copy recipient address"
+              >
+                <Ionicons name="copy-outline" size={24} color="#14F195" />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.iconBtn}
+                onPress={() => router.push("/scan")}
+                accessibilityLabel="Scan recipient address QR code"
+              >
+                <Ionicons name="qr-code-outline" size={24} color="#9945FF" />
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
 
@@ -259,6 +319,22 @@ const styles = StyleSheet.create({
     fontFamily: "monospace",
   },
 
+  fromAddressRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+
+  copyFromBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 10,
+    backgroundColor: "#1E1E28",
+    borderWidth: 1,
+    borderColor: "#2A2A35",
+  },
+
   inputGroup: {
     marginBottom: 16,
   },
@@ -273,11 +349,26 @@ const styles = StyleSheet.create({
   addressWrapper: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
     backgroundColor: "#16161D",
     borderRadius: 12,
     borderWidth: 1,
     borderColor: "#2A2A35",
     paddingRight: 12,
+  },
+
+  iconsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    paddingVertical: 6,
+    paddingLeft: 6,
+  },
+
+  iconBtn: {
+    paddingHorizontal: 6,
+    paddingVertical: 6,
   },
 
   inputAddress: {
